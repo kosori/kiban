@@ -9,6 +9,17 @@ import { db } from '~/server/db';
 export const auth = betterAuth({
 	appName: 'Kiban',
 	baseURL: getBaseUrl(),
+	// Portless and the Cloudflare dev tunnel both serve the app; local ports vary per run.
+	trustedOrigins:
+		env.NODE_ENV === 'development'
+			? [
+					'http://localhost:*',
+					'http://127.0.0.1:*',
+					'https://*.localhost',
+					'https://*.localhost:*',
+					'https://kiban.ccdx.dev',
+				]
+			: [],
 
 	database: drizzleAdapter(db, {
 		provider: 'pg',
