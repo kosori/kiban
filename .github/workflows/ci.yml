@@ -31,7 +31,7 @@ jobs:
         run: bun check
 
       - name: Migration drift
-        run: bun db:generate && git diff --exit-code -- drizzle
+        run: bun db:generate && test -z "$(git status --porcelain -- drizzle)"
 
       - name: Unit tests
         run: bun test:unit
