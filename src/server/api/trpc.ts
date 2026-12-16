@@ -37,8 +37,8 @@ export const createTRPCContext = async (opts: { headers: Headers }) => {
 
 	return {
 		db,
-		session: data?.session,
-		user: data?.user,
+		session: data?.session ?? null,
+		user: data?.user ?? null,
 		...opts,
 	};
 };

@@ -37,8 +37,8 @@ export const env = createEnv({
 	server: {
 		APP_URL: z.url().optional(),
 		BETTER_AUTH_SECRET: z.string().min(32),
-		GOOGLE_CLIENT_ID: z.string().min(1),
-		GOOGLE_CLIENT_SECRET: z.string().min(1),
+		GOOGLE_CLIENT_ID: z.string().min(1).optional(),
+		GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
 		NODE_ENV: z
 			.enum(['development', 'test', 'production'])
 			.default('development'),

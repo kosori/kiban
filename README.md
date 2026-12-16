@@ -74,11 +74,20 @@ A modern, full-stack application template built with Next.js, designed to provid
    bun dev
    ```
 
+### Portless proxy
+
+`bun dev` runs the app behind [portless](https://portless.dev), which serves it on `https://kiban.localhost`. The first run needs an interactive terminal because portless may prompt for sudo to bind port 443 and install its local CA.
+
+- Headless/CI: start the proxy yourself first with `sudo portless proxy start --https`, or without sudo use `portless proxy start -p 1355 --https` (the app URL then gains `:1355`).
+- Plain Next.js on <http://localhost:3000>: `bun dev:plain`.
+- `mise run dev` also starts the maintainer's Cloudflare tunnel and is not needed for normal development.
+
 ## Development
 
 ### Available Scripts
 
-- `bun dev` - Start development server
+- `bun dev` - Start development server (portless, https://kiban.localhost)
+- `bun dev:plain` - Start plain `next dev` on http://localhost:3000
 - `bun run build` - Build for production
 - `bun start` - Start production server
 - `bun check` - Lint and format code
@@ -90,6 +99,14 @@ A modern, full-stack application template built with Next.js, designed to provid
 - `bun db:generate` - Generate Drizzle migrations
 - `bun db:push` - Push schema changes to database
 - `bun db:studio` - Open Drizzle Studio
+
+### Production build locally
+
+Testing a production build locally requires `APP_URL` so auth accepts requests from `http://localhost:3000`:
+
+```bash
+APP_URL=http://localhost:3000 bun run build && bun run start
+```
 
 ## Project Structure
 

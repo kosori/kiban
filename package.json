@@ -30,7 +30,7 @@
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio",
     "dev": "portless kiban next dev",
-    "dev:e2e": "next dev",
+    "dev:plain": "next dev",
     "fix": "ultracite fix",
     "fix:unsafe": "ultracite fix --unsafe",
     "start": "next start",

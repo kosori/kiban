@@ -5,6 +5,30 @@ import { nextCookies } from 'better-auth/next-js';
 import { env } from '~/env';
 import { getBaseUrl } from '~/lib/get-base-url';
 import { db } from '~/server/db';
+import {
+	getGoogleConfigError,
+	getGoogleSocialProvider,
+	isGoogleConfigured,
+} from './google';
+
+const googleCredentials = {
+	clientId: env.GOOGLE_CLIENT_ID,
+	clientSecret: env.GOOGLE_CLIENT_SECRET,
+};
+
+const googleConfigError = getGoogleConfigError(googleCredentials);
+
+if (googleConfigError) {
+	throw new Error(googleConfigError);
+}
+
+/**
+ * Whether Google sign-in is configured. Gate any Google sign-in UI on this.
+ * Server-only: read it in a server component and pass it down as a prop.
+ */
+export const isGoogleEnabled = isGoogleConfigured(googleCredentials);
+
+const socialProviders = getGoogleSocialProvider(googleCredentials);
 
 export const auth = betterAuth({
 	appName: 'Kiban',
@@ -31,12 +55,5 @@ export const auth = betterAuth({
 	},
 	plugins: [nextCookies()],
 
-	socialProviders: {
-		google: {
-			accessType: 'offline',
-			clientId: env.GOOGLE_CLIENT_ID,
-			clientSecret: env.GOOGLE_CLIENT_SECRET,
-			prompt: 'select_account consent',
-		},
-	},
+	...(socialProviders ? { socialProviders } : {}),
 });

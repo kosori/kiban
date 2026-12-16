@@ -31,27 +31,27 @@ describe('getSession procedure', () => {
 		expect(result.user).toEqual(mockCtx.user);
 	});
 
-	it('returns undefined session and user when not authenticated', async () => {
+	it('returns null session and user when not authenticated', async () => {
 		const mockCtx = {
 			db: {},
 			headers: new Headers(),
-			session: undefined,
-			user: undefined,
+			session: null,
+			user: null,
 		};
 
 		const caller = createTestCaller(() => mockCtx as never);
 		const result = await caller.getSession();
 
-		expect(result.session).toBeUndefined();
-		expect(result.user).toBeUndefined();
+		expect(result.session).toBeNull();
+		expect(result.user).toBeNull();
 	});
 
 	it('returns only session and user keys', async () => {
 		const mockCtx = {
 			db: {},
 			headers: new Headers(),
-			session: undefined,
-			user: undefined,
+			session: null,
+			user: null,
 		};
 
 		const caller = createTestCaller(() => mockCtx as never);
