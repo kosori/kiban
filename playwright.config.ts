@@ -21,7 +21,7 @@ export default defineConfig({
 		trace: 'on-first-retry',
 	},
 	webServer: {
-		command: 'bun dev:e2e',
+		command: 'bun dev:plain',
 		reuseExistingServer: !process.env.CI,
 		url: 'http://localhost:3000',
 	},
