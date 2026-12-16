@@ -7,6 +7,9 @@ import './src/env.ts';
 /** @type {import("next").NextConfig} */
 const config = {
 	agentRules: false,
+	experimental: {
+		agentUpgrade: false,
+	},
 	allowedDevOrigins: [
 		'localhost',
 		'127.0.0.1',
