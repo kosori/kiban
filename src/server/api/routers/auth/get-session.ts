@@ -8,7 +8,8 @@ import { publicProcedure } from '../../trpc';
  * - Returns current session data and associated user
  * - Used for client-side session management
  *
- * @returns Object containing session and user data
+ * @returns Object containing session and user data; both are `null` when the
+ * request is unauthenticated.
  *
  * @example
  * ```tsx
