@@ -22,10 +22,6 @@
       ],
       "enabled": true
     },
-    "react-grab": {
-      "type": "local",
-      "command": ["bunx", "--bun", "-y", "@react-grab/mcp@latest", "--stdio"]
-    },
     "better-auth": {
       "type": "remote",
       "url": "https://mcp.chonkie.ai/better-auth/better-auth-builder/mcp",

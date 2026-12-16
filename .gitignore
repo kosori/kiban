@@ -21,6 +21,7 @@ next-env.d.ts
 # misc
 .DS_Store
 *.pem
+/.evlog
 /.opencode/package-lock.json
 skills-lock.json
 
