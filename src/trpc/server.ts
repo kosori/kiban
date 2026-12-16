@@ -1,10 +1,13 @@
 import 'server-only';
 
-import { createHydrationHelpers } from '@trpc/react-query/rsc';
+import {
+	createTRPCOptionsProxy,
+	unstable_createHydrateClient,
+} from '@trpc/tanstack-react-query';
 import { headers } from 'next/headers';
 import { cache } from 'react';
 
-import { type AppRouter, createCaller } from '~/server/api/root';
+import { appRouter } from '~/server/api/root';
 import { createTRPCContext } from '~/server/api/trpc';
 import { createQueryClient } from './query-client';
 
@@ -19,10 +22,12 @@ const createContext = cache(async () => {
 	return createTRPCContext({ headers: heads });
 });
 
-const getQueryClient = cache(createQueryClient);
-const caller = createCaller(createContext);
+export const getQueryClient = cache(createQueryClient);
 
-export const { trpc: api, HydrateClient } = createHydrationHelpers<AppRouter>(
-	caller,
-	getQueryClient
-);
+export const api = createTRPCOptionsProxy({
+	ctx: createContext,
+	queryClient: getQueryClient,
+	router: appRouter,
+});
+
+export const HydrateClient = unstable_createHydrateClient(getQueryClient);
