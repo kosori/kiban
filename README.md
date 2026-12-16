@@ -68,7 +68,7 @@ A modern, full-stack application template built with Next.js, designed to provid
    bun db:migrate
    ```
 
-   The database from step 4 must be reachable. `mise run setup` performs a full reset followed by migrations.
+   The database from step 4 must be reachable. `mise run setup` resets the database and applies migrations; it requires a non-default password in `.env` (`./start-database.sh` prompts on the default one).
 
 6. Start the development server:
 
