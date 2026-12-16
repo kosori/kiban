@@ -60,6 +60,8 @@ A modern, full-stack application template built with Next.js, designed to provid
    ./start-database.sh
    ```
 
+   This creates a pinned `postgres:17` container named `<database>-postgres`; pass `--yes` in non-interactive contexts, and the generated password is written into the sourced env file. Set `POSTGRES_IMAGE` to override the image. `./reset-database.sh` deletes the container and its volume, so it is destructive and needs `--yes` in automation.
+
 5. Set up the database schema:
 
    ```bash
