@@ -27,8 +27,8 @@ A modern, full-stack application template built with Next.js, designed to provid
 
 ### Prerequisites
 
-- [Node.js](https://nodejs.org) 24+
-- [Bun](https://bun.sh) 1.4.3+
+- [Node.js](https://nodejs.org) 26+
+- [Bun](https://bun.sh) 1.4.4+
 - [Docker](https://www.docker.com) (for local PostgreSQL)
 
 ### Installation
