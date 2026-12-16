@@ -9,6 +9,7 @@ export const createQueryClient = () =>
 		defaultOptions: {
 			dehydrate: {
 				serializeData: SuperJSON.serialize,
+				shouldRedactErrors: () => false,
 				shouldDehydrateQuery: (query) =>
 					defaultShouldDehydrateQuery(query) ||
 					query.state.status === 'pending',

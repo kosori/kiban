@@ -2,9 +2,10 @@ name: CI
 
 on:
   push:
-    branches: [master]
+    branches: [ master ]
   pull_request:
-    branches: [master]
+    branches: [ master ]
+  workflow_dispatch:
 
 jobs:
   ci:
@@ -15,11 +16,11 @@ jobs:
 
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.3
+          bun-version: 1.4.4
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 24.22.0
+          node-version: 26.15.0
 
       - run: bun install --frozen-lockfile
 
@@ -35,4 +36,4 @@ jobs:
       - name: Build
         run: bunx next build
         env:
-          SKIP_ENV_VALIDATION: '1'
+          SKIP_ENV_VALIDATION: "1"

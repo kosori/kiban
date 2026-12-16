@@ -1,7 +1,7 @@
 [tools]
-bun = "1.4.3"
+bun = "1.4.4"
 ni = "30.0.0"
-node = "24.22.0"
+node = "26.15.0"
 
 [tasks.reset-db]
 description = "Stop and remove PostgreSQL container with volume"
@@ -16,3 +16,18 @@ run = "bash start-database.sh"
 description = "Full reset and setup of PostgreSQL database, then run migrations"
 depends = ["start-db"]
 run = "nr db:migrate"
+
+[tasks.dev]
+description = "Run the portless dev server and the Cloudflare dev tunnel together"
+run = '''
+export CLOUDFLARE_TUNNEL="${CLOUDFLARE_TUNNEL:-dev}"
+export APP_URL="${APP_URL:-https://kiban.ccdx.dev}"
+cloudflared tunnel run "$CLOUDFLARE_TUNNEL" &
+tunnel_pid=$!
+trap 'kill "$tunnel_pid" 2>/dev/null' EXIT INT TERM
+bun run dev
+'''
+
+[tasks.tunnel]
+description = "Run the Cloudflare dev tunnel in the foreground"
+run = 'cloudflared tunnel run "${CLOUDFLARE_TUNNEL:-dev}"'

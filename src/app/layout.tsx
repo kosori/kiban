@@ -50,11 +50,11 @@ export const metadata: Metadata = {
 	},
 };
 
-const geist = Geist({ subsets: ['latin'], variable: '--font-sans' });
+const geist = Geist({ subsets: ['latin'], variable: '--font-geist-sans' });
 
 const fontMono = Geist_Mono({
 	subsets: ['latin'],
-	variable: '--font-mono',
+	variable: '--font-geist-mono',
 });
 
 export const viewport: Viewport = {

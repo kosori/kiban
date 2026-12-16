@@ -23,12 +23,9 @@
         "noShadow": "off"
       },
       "nursery": {
-        "useSortedClasses": {
+        "useTailwindSortedClasses": {
           "level": "warn",
-          "fix": "safe",
-          "options": {
-            "functions": ["clsx", "cva", "cn"]
-          }
+          "fix": "safe"
         }
       },
       "complexity": {
@@ -59,6 +56,15 @@
       "indentStyle": "tab",
       "indentWidth": 2
     }
+  },
+  "markdown": {
+    "formatter": {
+      "enabled": false
+    }
+  },
+  "tailwind": {
+    "mergeFunctions": ["clsx", "cn"],
+    "variantFunctions": ["cva"]
   },
   "extends": [
     "ultracite/biome/core",

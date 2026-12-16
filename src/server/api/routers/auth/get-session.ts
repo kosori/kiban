@@ -11,8 +11,9 @@ import { publicProcedure } from '../../trpc';
  * @returns Object containing session and user data
  *
  * @example
- * ```typescript
- * const { session, user } = await api.auth.getSession.query();
+ * ```tsx
+ * const trpc = useTRPC();
+ * const { data } = useQuery(trpc.auth.getSession.queryOptions());
  * ```
  */
 export const getSession = publicProcedure.query(({ ctx }) => ({

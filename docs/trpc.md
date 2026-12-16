@@ -2,7 +2,7 @@
 
 ## Client
 
-Kiban uses the classic `createTRPCReact` client from `~/trpc/react`. It is still supported, but tRPC now recommends `@trpc/tanstack-react-query` for new projects; this template intentionally keeps the classic client.
+Kiban uses `@trpc/tanstack-react-query` from `~/trpc/react` (the trio `@trpc/client`, `@trpc/server`, and `@trpc/tanstack-react-query` is exact-pinned at `11.36.15` — exact pins guard against `unstable_` helper renames between minor releases). In client components: `const trpc = useTRPC(); useQuery(trpc.auth.getSession.queryOptions())`. Mutations use `useMutation(trpc.<procedure>.mutationOptions())`; on the server, prefetch with `api` from `~/trpc/server` and render `<HydrateClient>`.
 
 ## Protected Procedure
 
@@ -49,10 +49,11 @@ export const authRouter = {
 } satisfies TRPCRouterRecord;
 ```
 
-Call from the client with the inferred `api` export from `~/trpc/react`:
+Call from a client component with `useTRPC` from `~/trpc/react`:
 
-```typescript
-const { session, user } = await api.auth.getSession.query();
+```tsx
+const trpc = useTRPC();
+const { data } = useQuery(trpc.auth.getSession.queryOptions());
 ```
 
 ## Mutation Procedure
