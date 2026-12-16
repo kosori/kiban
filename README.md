@@ -62,11 +62,13 @@ A modern, full-stack application template built with Next.js, designed to provid
 
    This creates a pinned `postgres:17` container named `<database>-postgres`; pass `--yes` in non-interactive contexts, and the generated password is written into the sourced env file. Set `POSTGRES_IMAGE` to override the image. `./reset-database.sh` deletes the container and its volume, so it is destructive and needs `--yes` in automation.
 
-5. Set up the database schema:
+5. Apply migrations:
 
    ```bash
-   bun db:push
+   bun db:migrate
    ```
+
+   The database from step 4 must be reachable. `mise run setup` resets the database and applies migrations; it requires a non-default password in `.env` (`./start-database.sh` prompts on the default one).
 
 6. Start the development server:
 
@@ -97,7 +99,9 @@ A modern, full-stack application template built with Next.js, designed to provid
 - `bun test:unit` - Run unit tests with Vitest
 - `bun test:e2e` - Run end-to-end tests with Playwright
 - `bun db:generate` - Generate Drizzle migrations
-- `bun db:push` - Push schema changes to database
+- `bun db:migrate` - Apply pending migrations
+- `bun db:check` - Validate migration journal/snapshot
+- `bun db:push` - Push schema changes directly (local throwaway databases only)
 - `bun db:studio` - Open Drizzle Studio
 
 ### Production build locally
