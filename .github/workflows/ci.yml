@@ -30,6 +30,9 @@ jobs:
       - name: Lint
         run: bun check
 
+      - name: Migration drift
+        run: bun db:generate && git diff --exit-code -- drizzle
+
       - name: Unit tests
         run: bun test:unit
 
