@@ -11,6 +11,35 @@
 
 # On Linux and macOS you can run this script directly - `./reset-database.sh`
 
+# Prints the command usage.
+usage() {
+  cat <<'EOF'
+Usage: ./reset-database.sh [options]
+
+Deletes the local PostgreSQL container described by POSTGRES_URL and its volume.
+
+Options:
+  -y, --yes   Do not prompt: delete the container and its volume
+  -h, --help  Show this help message
+EOF
+}
+
+ASSUME_YES="${ASSUME_YES:-0}"
+while [ $# -gt 0 ]; do
+  case "$1" in
+  --yes | -y) ASSUME_YES=1 ;;
+  -h | --help)
+    usage
+    exit 0
+    ;;
+  *)
+    echo "Unknown option: $1" >&2
+    exit 2
+    ;;
+  esac
+  shift
+done
+
 # import env variables from .env.local or .env
 ENV_FILE=""
 set -a
@@ -29,34 +58,33 @@ if [ -z "$ENV_FILE" ]; then
 fi
 
 if [ -z "${POSTGRES_URL:-}" ]; then
-  echo "POSTGRES_URL is not set. Copy .env.example to .env and configure it." >&2
+  echo "POSTGRES_URL is not set (check quoting in $ENV_FILE, e.g. ?a=b&c=d must be quoted)." >&2
   exit 1
 fi
 
 # postgresql://user:password@host:port/database?params
 # Passwords containing ':' work; an unescaped '@' in the password is not supported.
 _db_url="${POSTGRES_URL#*://}"
-_db_creds="${_db_url%%@*}"
 _db_hostpart="${_db_url#*@}"
-_db_hostport="${_db_hostpart%%/*}"
-_db_rest="${_db_hostpart#*/}"
-DB_PASSWORD="${_db_creds#*:}"
-DB_NAME="${_db_rest%%\?*}"
-case "$_db_hostport" in
-*:*) DB_PORT="${_db_hostport##*:}" ;;
-*) DB_PORT="5432" ;;
+case "$_db_hostpart" in
+*@*)
+  echo "Unescaped '@' in POSTGRES_URL password; percent-encode it as %40" >&2
+  exit 1
+  ;;
 esac
-case "${DB_NAME:-}" in
-"" | *:* | */*)
+case "$_db_hostpart" in
+*/*) _db_name="${_db_hostpart#*/}" ;;
+*)
   echo "Could not parse POSTGRES_URL. Expected postgresql://user:password@host:port/database" >&2
   exit 1
   ;;
 esac
-DB_CONTAINER_NAME="$DB_NAME-postgres"
-
-if [ "${_db_creds%%:*}" != "postgres" ]; then
-  echo "Warning: the container is created with user 'postgres' but POSTGRES_URL uses another user" >&2
+DB_NAME="${_db_name%%\?*}"
+if [ -z "$DB_NAME" ]; then
+  echo "Could not parse POSTGRES_URL. Expected postgresql://user:password@host:port/database" >&2
+  exit 1
 fi
+DB_CONTAINER_NAME="$DB_NAME-postgres"
 
 POSTGRES_IMAGE="${POSTGRES_IMAGE:-postgres:17}"
 
@@ -76,20 +104,42 @@ if ! "$DOCKER_CMD" info >/dev/null 2>&1; then
   exit 1
 fi
 
-if [ -z "$("$DOCKER_CMD" ps -q -a -f "name=$DB_CONTAINER_NAME")" ]; then
+# Match the exact container name so lookalikes are never touched
+if [ -z "$("$DOCKER_CMD" ps -aq -f "name=^${DB_CONTAINER_NAME}$")" ]; then
   echo "No database container found. Nothing to reset."
   exit 0
 fi
 
-_existing_image="$("$DOCKER_CMD" inspect -f '{{.Config.Image}}' "$DB_CONTAINER_NAME" 2>/dev/null || true)"
+_existing_image="$("$DOCKER_CMD" inspect -f '{{.Config.Image}}' "$DB_CONTAINER_NAME" 2>/dev/null)" || _existing_image=""
 echo "Existing container '$DB_CONTAINER_NAME' uses image '${_existing_image:-unknown}'"
 echo "Removing it also removes its volume: all database data will be lost."
 echo "The next ./start-database.sh run will create image '$POSTGRES_IMAGE'"
 
-if [ -n "$("$DOCKER_CMD" ps -q -f "name=$DB_CONTAINER_NAME")" ]; then
-  "$DOCKER_CMD" stop "$DB_CONTAINER_NAME"
+if [ "$ASSUME_YES" != "1" ]; then
+  if [ ! -t 0 ]; then
+    echo "Refusing to delete '$DB_CONTAINER_NAME' and its volume in a non-interactive shell; pass --yes" >&2
+    exit 1
+  fi
+  read -p "Delete container '$DB_CONTAINER_NAME' and its volume? [y/N]: " -r REPLY
+  if ! [[ $REPLY =~ ^[Yy]$ ]]; then
+    echo "Aborting."
+    exit 0
+  fi
 fi
 
-"$DOCKER_CMD" rm -v "$DB_CONTAINER_NAME"
+if [ -n "$("$DOCKER_CMD" ps -q -f "name=^${DB_CONTAINER_NAME}$")" ]; then
+  "$DOCKER_CMD" stop "$DB_CONTAINER_NAME" >/dev/null 2>&1 || true
+fi
+
+"$DOCKER_CMD" rm -v "$DB_CONTAINER_NAME" || {
+  echo "Failed to remove container '$DB_CONTAINER_NAME'." >&2
+  exit 1
+}
+
+if "$DOCKER_CMD" inspect "$DB_CONTAINER_NAME" >/dev/null 2>&1; then
+  echo "Container '$DB_CONTAINER_NAME' still exists after removal." >&2
+  exit 1
+fi
+
 echo "Database container '$DB_CONTAINER_NAME' and its volume have been removed."
 echo "Run ./start-database.sh to create a fresh database."

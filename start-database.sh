@@ -11,6 +11,7 @@
 
 # On Linux and macOS you can run this script directly - `./start-database.sh`
 
+# Prints the command usage.
 usage() {
   cat <<'EOF'
 Usage: ./start-database.sh [options]
@@ -61,7 +62,7 @@ if [ "$ENV_FILE" = ".env.local" ]; then
 fi
 
 if [ -z "${POSTGRES_URL:-}" ]; then
-  echo "POSTGRES_URL is not set. Copy .env.example to .env and configure it." >&2
+  echo "POSTGRES_URL is not set (check quoting in $ENV_FILE, e.g. ?a=b&c=d must be quoted)." >&2
   exit 1
 fi
 
@@ -70,18 +71,66 @@ fi
 _db_url="${POSTGRES_URL#*://}"
 _db_creds="${_db_url%%@*}"
 _db_hostpart="${_db_url#*@}"
-_db_hostport="${_db_hostpart%%/*}"
-_db_rest="${_db_hostpart#*/}"
-DB_PASSWORD="${_db_creds#*:}"
-DB_NAME="${_db_rest%%\?*}"
-case "$_db_hostport" in
-*:*) DB_PORT="${_db_hostport##*:}" ;;
-*) DB_PORT="5432" ;;
+case "$_db_hostpart" in
+*@*)
+  echo "Unescaped '@' in POSTGRES_URL password; percent-encode it as %40" >&2
+  exit 1
+  ;;
 esac
-case "${DB_NAME:-}" in
-"" | *:* | */*)
+case "$_db_hostpart" in
+*/*) _db_rest="${_db_hostpart#*/}" ;;
+*)
   echo "Could not parse POSTGRES_URL. Expected postgresql://user:password@host:port/database" >&2
   exit 1
+  ;;
+esac
+_db_hostport="${_db_hostpart%%/*}"
+DB_PASSWORD="${_db_creds#*:}"
+DB_NAME="${_db_rest%%\?*}"
+if [ -z "$DB_PASSWORD" ]; then
+  echo "POSTGRES_URL has an empty password" >&2
+  exit 1
+fi
+case "${DB_NAME:-}" in
+"")
+  echo "Could not parse POSTGRES_URL. Expected postgresql://user:password@host:port/database" >&2
+  exit 1
+  ;;
+esac
+case "$_db_hostport" in
+\[*\]:*)
+  _db_host="${_db_hostport%%]:*}"
+  _db_host="${_db_host#\[}"
+  DB_PORT="${_db_hostport##*:}"
+  ;;
+\[*\])
+  _db_host="${_db_hostport#\[}"
+  _db_host="${_db_host%\]}"
+  DB_PORT="5432"
+  ;;
+*:*)
+  _db_host="${_db_hostport%:*}"
+  DB_PORT="${_db_hostport##*:}"
+  ;;
+*)
+  _db_host="$_db_hostport"
+  DB_PORT="5432"
+  ;;
+esac
+case "$DB_PORT" in
+"" | *[!0-9]* | ??????*)
+  echo "Could not parse POSTGRES_URL. Expected postgresql://user:password@host:port/database" >&2
+  exit 1
+  ;;
+esac
+if [ "$((10#$DB_PORT))" -lt 1 ] || [ "$((10#$DB_PORT))" -gt 65535 ]; then
+  echo "POSTGRES_URL port must be between 1 and 65535" >&2
+  exit 1
+fi
+case "$_db_host" in
+localhost | 127.0.0.1 | ::1) ;;
+*)
+  echo "Warning: POSTGRES_URL host is not localhost; the script creates a LOCAL container for it" >&2
   ;;
 esac
 DB_CONTAINER_NAME="$DB_NAME-postgres"
@@ -148,7 +197,10 @@ fi
 
 # Check if container exists but is stopped
 if [ -n "$("$DOCKER_CMD" ps -q -a -f "name=$DB_CONTAINER_NAME")" ]; then
-  "$DOCKER_CMD" start "$DB_CONTAINER_NAME"
+  "$DOCKER_CMD" start "$DB_CONTAINER_NAME" || {
+    echo "Failed to start existing container '$DB_CONTAINER_NAME'; run ./reset-database.sh and try again." >&2
+    exit 1
+  }
   wait_for_postgres "$DB_CONTAINER_NAME" || exit 1
   echo "Existing database container '$DB_CONTAINER_NAME' started"
   exit 0
@@ -163,7 +215,7 @@ if command -v nc >/dev/null 2>&1; then
 else
   echo "Warning: Unable to check if port $DB_PORT is already in use (netcat not installed)"
   if [ "$ASSUME_YES" = "1" ]; then
-    echo "Continuing without the port check because --yes was passed."
+    echo "Continuing without the port check because non-interactive mode is enabled (--yes)."
   elif [ ! -t 0 ]; then
     echo "Refusing to continue without a port check in a non-interactive shell. Install netcat or pass --yes." >&2
     exit 1
@@ -176,10 +228,11 @@ else
   fi
 fi
 
+_password_generated=""
 if [ "$DB_PASSWORD" = "password" ]; then
   echo "You are using the default database password"
   if [ "$ASSUME_YES" = "1" ]; then
-    echo "Generating a random password because --yes was passed."
+    echo "Generating a random password because non-interactive mode is enabled (--yes)."
   elif [ ! -t 0 ]; then
     echo "Refusing to use the default password in a non-interactive shell; set a password in $ENV_FILE or pass --yes" >&2
     exit 1
@@ -190,11 +243,13 @@ if [ "$DB_PASSWORD" = "password" ]; then
       exit 1
     fi
   fi
+  if [ -L "$ENV_FILE" ]; then
+    echo "$ENV_FILE is a symlink; update it manually" >&2
+    exit 1
+  fi
   # Generate a random URL-safe password (base64 alphabet minus '+/' so it is safe in sed and URLs)
   DB_PASSWORD=$(openssl rand -base64 12 | tr '+/' '-_')
-  _tmp_file="${ENV_FILE}.tmp.$$"
-  sed "s#:password@#:${DB_PASSWORD}@#" "$ENV_FILE" >"$_tmp_file" && mv "$_tmp_file" "$ENV_FILE"
-  echo "Generated password written to $ENV_FILE"
+  _password_generated="1"
 fi
 
 "$DOCKER_CMD" run -d \
@@ -204,9 +259,33 @@ fi
   -e POSTGRES_DB="$DB_NAME" \
   -p "${DB_PORT}:5432" \
   "$POSTGRES_IMAGE" || {
+  "$DOCKER_CMD" rm -f "$DB_CONTAINER_NAME" >/dev/null 2>&1
   echo "Failed to create the database container." >&2
   exit 1
 }
+
+if [ -n "$_password_generated" ]; then
+  # mktemp keeps the file private; cp -p preserves the mode of ENV_FILE
+  if ! _tmp="$(mktemp "${ENV_FILE}.tmp.XXXXXX")"; then
+    "$DOCKER_CMD" rm -f "$DB_CONTAINER_NAME" >/dev/null 2>&1
+    echo "Failed to create a temporary file next to $ENV_FILE; removed container '$DB_CONTAINER_NAME'." >&2
+    exit 1
+  fi
+  trap 'rm -f "$_tmp"' EXIT
+  if cp -p "$ENV_FILE" "$_tmp" &&
+    sed "/^POSTGRES_URL=/s#:password@#:${DB_PASSWORD}@#" "$ENV_FILE" >"$_tmp" &&
+    grep -q ":${DB_PASSWORD}@" "$_tmp" &&
+    mv "$_tmp" "$ENV_FILE"; then
+    trap - EXIT
+    echo "Generated password written to $ENV_FILE"
+  else
+    rm -f "$_tmp"
+    trap - EXIT
+    "$DOCKER_CMD" rm -f "$DB_CONTAINER_NAME" >/dev/null 2>&1
+    echo "Failed to write the generated password to $ENV_FILE; removed container '$DB_CONTAINER_NAME' so the env file and database cannot diverge." >&2
+    exit 1
+  fi
+fi
 
 wait_for_postgres "$DB_CONTAINER_NAME" || exit 1
 echo "Database container '$DB_CONTAINER_NAME' was successfully created"
