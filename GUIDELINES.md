@@ -26,7 +26,7 @@ For AI agent technical rules, see `AGENTS.md`.
 
 1. `bun install`
 2. Copy `.env.example` to `.env` and configure credentials
-3. `bun db:push` (applies schema to database)
+3. `bun db:migrate` (applies committed migrations)
 4. `bun dev`
 
 ### Daily Development
@@ -48,7 +48,7 @@ bun test:e2e   # Run end-to-end tests (if applicable)
 
 **Database changes:**
 
-- Schema changes: Edit files in `src/server/db/schema/`, then `bun db:generate && bun db:push`
+- Schema changes: Edit files in `src/server/db/schema/`, then `bun db:generate && bun db:migrate`, and commit `drizzle/`
 - View data: `bun db:studio` (opens Drizzle Studio)
 
 ### Deployment
@@ -56,6 +56,7 @@ bun test:e2e   # Run end-to-end tests (if applicable)
 - `master` branch auto-deploys to production via Vercel
 - Preview deployments created for all PRs
 - Check deployment status in PR checks before merging
+- Migrations do not run during the build: run `bun db:migrate` against the production database as part of deploying a change that includes migrations
 
 ## Git & Branching Strategy
 

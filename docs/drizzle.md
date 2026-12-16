@@ -76,3 +76,56 @@ export const teamMember = createTable('team_member', {
 	userId: text('user_id').notNull().references(() => user.id, { onDelete: 'cascade' }),
 }, (t) => [primaryKey({ columns: [t.teamId, t.userId] })]);
 ```
+
+## Migrations
+
+### Workflow
+
+1. Edit the schema in `src/server/db/schema/`.
+2. Generate a migration named after the change: `bun db:generate --name <description>`.
+3. Review the generated SQL in `drizzle/`.
+4. Commit `drizzle/` including `drizzle/meta/`. Snapshots are what future diffs are computed against.
+5. Apply pending migrations: `bun db:migrate`.
+
+Snapshots in `drizzle/meta/` must be committed and never regenerated after commit. Regenerating an already committed migration rewrites the journal `when` value and invalidates the bookkeeping rows recorded in the database.
+
+### Environment loading
+
+The drizzle-kit CLI reads `.env` only when it runs through `bun run db:*`. Running `bunx --bun drizzle-kit` or `bun node_modules/.bin/drizzle-kit` directly prefers `.env.local` instead, so never use those forms against production. Remember that `vercel env pull` writes `.env.local`.
+
+### Drift gate
+
+CI fails when the schema and the committed migrations disagree:
+
+```bash
+bun db:generate && git diff --exit-code -- drizzle
+```
+
+`bun db:check` only validates journal/snapshot consistency. It does not detect drift between the schema and the migrations.
+
+### Applying migrations
+
+`bun db:migrate` is silent on failure, so always check its exit code.
+
+A pending batch runs as one transaction for the whole batch. There is no partial state and an interrupted batch cannot be resumed midway.
+
+`bun db:push` is for local throwaway databases only and records no history. Never point it at a shared, staging, or production database.
+
+`bun db:studio` is unaffected by migrations: `tablesFilter` limits it to `kiban_*` tables.
+
+### Adopting migrations on a push-created database
+
+A database created with `db:push` has the schema but no migration history, so `bun db:migrate` fails against it. Bootstrap the history once, after confirming the database matches the baseline (or after dropping and recreating it locally):
+
+1. Run `bun db:migrate` once. It creates the `drizzle` bookkeeping schema and table, then fails silently on the existing tables.
+2. Insert the baseline marker:
+
+   ```bash
+   HASH=$(sha256sum drizzle/0000_baseline.sql | cut -d' ' -f1)
+   WHEN=$(jq '.entries[0].when' drizzle/meta/_journal.json)
+   psql "$POSTGRES_URL" -c "INSERT INTO drizzle.__drizzle_migrations (hash, created_at) VALUES ('$HASH', $WHEN);"
+   ```
+
+3. Run `bun db:migrate` again. It must exit 0.
+
+This manual step is temporary: a follow-up change makes `db:migrate` adopt push-created databases on its own.
