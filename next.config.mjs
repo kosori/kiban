@@ -7,7 +7,12 @@ import './src/env.ts';
 /** @type {import("next").NextConfig} */
 const config = {
 	agentRules: false,
-	allowedDevOrigins: ['localhost', '127.0.0.1', '*.localhost', 'kiban.ccdx.dev'],
+	allowedDevOrigins: [
+		'localhost',
+		'127.0.0.1',
+		'*.localhost',
+		'kiban.ccdx.dev',
+	],
 	async headers() {
 		const isDev = process.env.NODE_ENV === 'development';
 
