@@ -15,7 +15,7 @@ run = "bash start-database.sh"
 [tasks.setup]
 description = "Full reset and setup of PostgreSQL database, then run migrations"
 depends = ["start-db"]
-run = "nr db:migrate"
+run = "bun run db:migrate"
 
 [tasks.dev]
 description = "Run the portless dev server and the Cloudflare dev tunnel together"
