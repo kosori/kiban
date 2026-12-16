@@ -1,4 +1,3 @@
-import type { BetterAuthOptions } from 'better-auth';
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { nextCookies } from 'better-auth/next-js';
@@ -6,41 +5,30 @@ import { nextCookies } from 'better-auth/next-js';
 import { env } from '~/env';
 import { getBaseUrl } from '~/lib/get-base-url';
 import { db } from '~/server/db';
+import {
+	getGoogleConfigError,
+	getGoogleSocialProvider,
+	isGoogleConfigured,
+} from './google';
 
-const googleClientId = env.GOOGLE_CLIENT_ID;
-const googleClientSecret = env.GOOGLE_CLIENT_SECRET;
+const googleCredentials = {
+	clientId: env.GOOGLE_CLIENT_ID,
+	clientSecret: env.GOOGLE_CLIENT_SECRET,
+};
 
-if (Boolean(googleClientId) !== Boolean(googleClientSecret)) {
-	throw new Error(
-		'Incomplete Google OAuth configuration: GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET must both be set, or both left empty.'
-	);
+const googleConfigError = getGoogleConfigError(googleCredentials);
+
+if (googleConfigError) {
+	throw new Error(googleConfigError);
 }
 
 /**
  * Whether Google sign-in is configured. Gate any Google sign-in UI on this.
+ * Server-only: read it in a server component and pass it down as a prop.
  */
-export const isGoogleEnabled = Boolean(googleClientId && googleClientSecret);
+export const isGoogleEnabled = isGoogleConfigured(googleCredentials);
 
-/**
- * Builds the Better Auth social provider config. Google is registered only when
- * both Google credentials are present.
- */
-const getSocialProviders = (): BetterAuthOptions['socialProviders'] => {
-	if (!(googleClientId && googleClientSecret)) {
-		return undefined;
-	}
-
-	return {
-		google: {
-			accessType: 'offline',
-			clientId: googleClientId,
-			clientSecret: googleClientSecret,
-			prompt: 'select_account consent',
-		},
-	};
-};
-
-const socialProviders = getSocialProviders();
+const socialProviders = getGoogleSocialProvider(googleCredentials);
 
 export const auth = betterAuth({
 	appName: 'Kiban',
