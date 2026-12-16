@@ -6,8 +6,12 @@
 
 ## OAuth Sign-In (Google)
 
+The Google provider is only registered when both `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set. Set both or neither: one without the other throws at startup. Gate any Google sign-in UI on `isGoogleEnabled` from `~/server/auth`.
+
 ```typescript
-signIn.social(
+import { isGoogleEnabled } from '~/server/auth';
+
+isGoogleEnabled && signIn.social(
 	{ provider: 'google', callbackURL: '/' },
 	{ onRequest: () => { /* show loading */ }, onResponse: () => { /* hide loading */ } }
 );
@@ -30,7 +34,7 @@ signOut({ fetchOptions: { onSuccess: () => router.push('/') } });
 
 ## Session in tRPC Procedures
 
-Use `publicProcedure` with `ctx.session` and `ctx.user`:
+Use `publicProcedure` with `ctx.session` and `ctx.user`. Both are `null` when the request is unauthenticated.
 
 ```typescript
 export const getSession = publicProcedure.query(({ ctx }) => ({ session: ctx.session, user: ctx.user }));
