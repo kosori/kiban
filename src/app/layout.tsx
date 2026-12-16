@@ -2,7 +2,6 @@ import '~/styles/globals.css';
 
 import type { Metadata, Viewport } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
-import Script from 'next/script';
 import { ThemeProvider } from '~/components/theme-provider';
 import { env } from '~/env';
 import { cn } from '~/lib/utils';
@@ -78,24 +77,6 @@ const RootLayout = ({ children }: Readonly<{ children: React.ReactNode }>) => (
 		lang='en'
 		suppressHydrationWarning
 	>
-		<head>
-			{env.NODE_ENV === 'development' && (
-				<Script
-					crossOrigin='anonymous'
-					integrity='sha384-PXOWAzllLihCpnqFflLZrth6D6UsI8PqPYbA6qYnE44Cld6haJIBjLZR4onqH+3z'
-					src='https://unpkg.com/react-grab@0.2.0/dist/index.global.js'
-					strategy='beforeInteractive'
-				/>
-			)}
-			{env.NODE_ENV === 'development' && (
-				<Script
-					crossOrigin='anonymous'
-					integrity='sha384-XSYLwy0/dkDwkCK2b+VOV4Jo4F9JbFMvIxK+pAV414GVJbm9M1R4mLQeXr2848kJ'
-					src='https://unpkg.com/@react-grab/mcp@0.1.37/dist/client.global.js'
-					strategy='lazyOnload'
-				/>
-			)}
-		</head>
 		<body>
 			<ThemeProvider attribute='class' defaultTheme='system' enableSystem>
 				<TRPCReactProvider>{children}</TRPCReactProvider>
